@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Punjab School Balance Recovery Dashboard - Detailed</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        .dashboard-header {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.3);
+        }
+        .dashboard-header h1 { font-size: 2.2em; margin-bottom: 10px; }
+        .dashboard-header p { opacity: 0.9; }
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            background: rgba(255,255,255,0.05);
+            padding: 10px;
+            border-radius: 12px;
+        }
+        .nav-tab {
+            padding: 12px 24px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #fff;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95em;
+            transition: all 0.3s;
+        }
+        .nav-tab:hover { background: rgba(102, 126, 234, 0.5); }
+        .nav-tab.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); font-weight: 600; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .card {
+            background: linear-gradient(135deg, #2d2d44 0%, #1f1f35 100%);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .card h3 { color: #a0a0a0; font-size: 0.8em; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        .card .value { font-size: 1.6em; font-weight: bold; }
+        .card.red { background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); border: 2px solid #ff6b6b; }
+        .card.red h3 { color: rgba(255,255,255,0.8); }
+        .branch-section {
+            background: linear-gradient(135deg, #2d2d44 0%, #1f1f35 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .branch-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .branch-header h2 { color: #667eea; font-size: 1.4em; }
+        .branch-stats {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .branch-stat {
+            text-align: center;
+            padding: 10px 20px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+        }
+        .branch-stat .label { font-size: 0.75em; color: #a0a0a0; text-transform: uppercase; }
+        .branch-stat .val { font-size: 1.2em; font-weight: bold; color: #4ecdc4; }
+        .branch-stat .val.critical { color: #e74c3c; }
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .mini-card {
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        .mini-card h4 { color: #667eea; margin-bottom: 10px; font-size: 0.9em; }
+        .prog-list { list-style: none; }
+        .prog-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .prog-list li:last-child { border-bottom: none; }
+        .prog-list .prog-name { color: #fff; }
+        .prog-list .prog-amt { color: #4ecdc4; font-weight: 600; }
+        .prog-list .prog-amt.highlight { color: #ff6b6b; }
+        .search-section {
+            background: linear-gradient(135deg, #2d2d44 0%, #1f1f35 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        .search-section h2 { color: #667eea; margin-bottom: 20px; }
+        .filters-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .filter-group label { display: block; font-size: 0.8em; color: #a0a0a0; margin-bottom: 5px; text-transform: uppercase; }
+        .filter-input, .filter-select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            border-radius: 8px;
+            background: rgba(0,0,0,0.3);
+            color: #fff;
+            font-size: 0.95em;
+        }
+        .filter-input:focus, .filter-select:focus { outline: none; border-color: #667eea; }
+        .filter-select option { background: #1f1f35; }
+        .results-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .results-count { color: #a0a0a0; }
+        .results-count span { color: #667eea; font-weight: bold; }
+        .export-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            border: none;
+            color: #fff;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            max-height: 600px;
+            overflow-y: auto;
+            border-radius: 10px;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1400px;
+        }
+        .data-table th {
+            position: sticky;
+            top: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 14px 10px;
+            text-align: left;
+            font-size: 0.8em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            z-index: 10;
+            cursor: pointer;
+        }
+        .data-table th:hover { background: linear-gradient(135deg, #764ba2 0%, #667eea 100%); }
+        .data-table td {
+            padding: 12px 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.9em;
+        }
+        .data-table tr:hover { background: rgba(102, 126, 234, 0.15); }
+        .data-table tr.transport-row { background: rgba(231, 76, 60, 0.15); }
+        .data-table tr.transport-row td { color: #ff6b6b; }
+        .data-table tr.tuition-row { background: rgba(231, 76, 60, 0.1); }
+        .data-table tr.tuition-row td.prog-cell { color: #ff6b6b; font-weight: 600; }
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.7em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .badge.res { background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); }
+        .badge.adm { background: linear-gradient(135deg, #3498db 0%, #2980b9 100%); }
+        .badge.old { background: rgba(255,255,255,0.1); color: #a0a0a0; }
+        .badge.new { background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%); }
+        .amt-cell { font-weight: bold; }
+        .amt-cell.high { color: #e74c3c; }
+        .amt-cell.medium { color: #f39c12; }
+        .amt-cell.low { color: #27ae60; }
+        .percent-bar {
+            width: 80px;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            display: inline-block;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        .percent-fill { height: 100%; border-radius: 4px; }
+        .percent-fill.high { background: linear-gradient(90deg, #e74c3c, #ff6b6b); }
+        .percent-fill.medium { background: linear-gradient(90deg, #f39c12, #f1c40f); }
+        .percent-fill.low { background: linear-gradient(90deg, #27ae60, #2ecc71); }
+        .charts-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        .chart-card {
+            background: linear-gradient(135deg, #2d2d44 0%, #1f1f35 100%);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .chart-card h3 { color: #667eea; margin-bottom: 20px; }
+        .priority-section {
+            background: linear-gradient(135deg, #c0392b 0%, #e74c3c 100%);
+border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border: 2px solid #ff6b6b;
+        }
+        .priority-section h2 { margin-bottom: 20px; }
+        .priority-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+        }
+        .priority-card {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .priority-card .info .name { font-weight: 600; margin-bottom: 3px; }
+        .priority-card .info .details { font-size: 0.85em; opacity: 0.8; }
+        .priority-card .amount { font-size: 1.3em; font-weight: bold; }
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .summary-table th, .summary-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .summary-table th { background: rgba(102, 126, 234, 0.2); color: #667eea; font-size: 0.85em; text-transform: uppercase; }
+        .summary-table tr:hover { background: rgba(102, 126, 234, 0.1); }
+        @media (max-width: 768px) {
+            .dashboard-header h1 { font-size: 1.5em; }
+            .nav-tabs { justify-content: center; }
+            .charts-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-header">
+        <h1>Punjab School Fee Balance Recovery Dashboard</h1>
+        <p>Comprehensive Analysis & Recovery Management System | Total Outstanding: ₹40,99,370</p>
+    </div>
+
+    <div class="nav-tabs">
+        <button class="nav-tab active" onclick="showTab('overview')">Overview</button>
+        <button class="nav-tab" onclick="showTab('mohali')">Mohali Branch</button>
+        <button class="nav-tab" onclick="showTab('amritsar-ac')">Amritsar-AC Branch</button>
+        <button class="nav-tab" onclick="showTab('amritsar-bv')">Amritsar-BV Branch</button>
+        <button class="nav-tab" onclick="showTab('bathinda')">Bathinda Branch</button>
+        <button class="nav-tab" onclick="showTab('rawdata')">Complete Raw Data</button>
+    </div>
+
+    <!-- OVERVIEW TAB -->
+    <div id="overview" class="tab-content active">
+        <div class="summary-cards">
+            <div class="card">
+                <h3>Total Outstanding</h3>
+                <div class="value">₹40,99,370</div>
+            </div>
+            <div class="card">
+                <h3>Total Students</h3>
+                <div class="value">441</div>
+            </div>
+            <div class="card red">
+                <h3>Tuition (e-Techno)</h3>
+                <div class="value">₹11,68,338</div>
+            </div>
+            <div class="card red">
+                <h3>Transport (RES)</h3>
+                <div class="value">₹2,65,577</div>
+            </div>
+            <div class="card">
+                <h3>ADM Type</h3>
+                <div class="value">₹38,33,793</div>
+            </div>
+            <div class="card">
+                <h3>Avg/Student</h3>
+                <div class="value">₹9,295</div>
+            </div>
+        </div>
+
+        <div class="priority-section">
+            <h2>🚨 High Priority Recovery (Balance > ₹40,000)</h2>
+            <div class="priority-grid" id="priorityGrid"></div>
+        </div>
+
+        <div class="charts-row">
+            <div class="chart-card">
+                <h3>Branch-wise Balance Distribution</h3>
+                <canvas id="branchBarChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>Program-wise Distribution</h3>
+                <canvas id="programPieChart"></canvas>
+            </div>
+        </div>
+
+        <div class="branch-section">
+            <h2 style="color:#667eea; margin-bottom:20px;">Branch-wise Comparison Summary</h2>
+            <table class="summary-table">
+                <thead>
+                    <tr>
+                        <th>Branch</th>
+                        <th>Students</th>
+                        <th>Total Balance</th>
+                        <th>Average</th>
+                        <th>Maximum</th>
+                        <th>Minimum</th>
+                        <th>RES (Transport)</th>
+                        <th>e-Techno (Tuition)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>PUN-MOHALI</strong></td>
+                        <td>116</td>
+                        <td class="amt-cell high">₹16,38,127</td>
+                        <td>₹14,122</td>
+                        <td class="amt-cell high">₹1,08,710</td>
+                        <td>₹4</td>
+                        <td class="amt-cell high">₹1,67,710 (3)</td>
+                        <td class="amt-cell high">₹5,51,087 (27)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>PUN-AMRITSAR-AC</strong></td>
+                        <td>170</td>
+                        <td class="amt-cell high">₹14,30,786</td>
+                        <td>₹8,416</td>
+                        <td>₹44,175</td>
+                        <td>₹800</td>
+                        <td class="amt-cell">₹71,142 (3)</td>
+                        <td class="amt-cell high">₹3,85,761 (29)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>PUN-AMRITSAR-BV</strong></td>
+                        <td>132</td>
+                        <td>₹8,21,200</td>
+                        <td>₹6,221</td>
+                        <td>₹46,909</td>
+                        <td>₹100</td>
+                        <td>₹22,150 (4)</td>
+                        <td>₹1,82,420 (29)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>PUN-BATHINDA</strong></td>
+                        <td>23</td>
+                        <td>₹2,09,258</td>
+                        <td>₹9,098</td>
+                        <td>₹31,800</td>
+                        <td>₹835</td>
+                        <td>₹4,575 (1)</td>
+                        <td>₹49,070 (6)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- MOHALI BRANCH TAB -->
+    <div id="mohali" class="tab-content">
+        <div class="branch-section">
+            <div class="branch-header">
+                <h2>🏫 PUN-MOHALI-ENCS-1478</h2>
+                <div class="branch-stats">
+                    <div class="branch-stat"><div class="label">Students</div><div class="val">116</div></div>
+                    <div class="branch-stat"><div class="label">Total Balance</div><div class="val critical">₹16,38,127</div></div>
+                    <div class="branch-stat"><div class="label">Average</div><div class="val critical">₹14,122</div></div>
+                    <div class="branch-stat"><div class="label">Max Balance</div><div class="val critical">₹1,08,710</div></div>
+                </div>
+            </div>
+            <div class="data-grid">
+                <div class="mini-card">
+                    <h4>Program-wise Breakdown</h4>
+                    <ul class="prog-list">
+                        <li><span class="prog-name">e-Techno (Tuition)</span><span class="prog-amt highlight">₹5,51,087 (27)</span></li>
+                        <li><span class="prog-name">PYP</span><span class="prog-amt">₹6,66,716 (50)</span></li>
+                        <li><span class="prog-name">PPYP</span><span class="prog-amt">₹3,33,074 (34)</span></li>
+                        <li><span class="prog-name">JEE ADVANCE</span><span class="prog-amt">₹72,000 (3)</span></li>
+<li><span class="prog-name">NEET</span><span class="prog-amt">₹15,250 (2)</span></li>
+                    </ul>
+                </div>
+                <div class="mini-card">
+                    <h4>Type-wise Breakdown</h4>
+                    <ul class="prog-list">
+                        <li><span class="prog-name">ADM</span><span class="prog-amt">₹14,70,417 (113)</span></li>
+                        <li><span class="prog-name">RES (Transport)</span><span class="prog-amt highlight">₹1,67,710 (3)</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div style="margin-top:20px;">
+                <h4 style="color:#667eea; margin-bottom:15px;">Student List - Mohali Branch</h4>
+                <div class="table-wrapper">
+                    <table class="data-table" id="mohaliTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AMRITSAR-AC BRANCH TAB -->
+    <div id="amritsar-ac" class="tab-content">
+        <div class="branch-section">
+            <div class="branch-header">
+                <h2>🏫 PUN-AMRITSAR-AC-ENCS-1849</h2>
+                <div class="branch-stats">
+                    <div class="branch-stat"><div class="label">Students</div><div class="val">170</div></div>
+                    <div class="branch-stat"><div class="label">Total Balance</div><div class="val critical">₹14,30,786</div></div>
+                    <div class="branch-stat"><div class="label">Average</div><div class="val">₹8,416</div></div>
+                    <div class="branch-stat"><div class="label">Max Balance</div><div class="val">₹44,175</div></div>
+                </div>
+            </div>
+            <div class="data-grid">
+                <div class="mini-card">
+                    <h4>Program-wise Breakdown</h4>
+                    <ul class="prog-list">
+                        <li><span class="prog-name">e-Techno (Tuition)</span><span class="prog-amt highlight">₹3,85,761 (29)</span></li>
+                        <li><span class="prog-name">PYP</span><span class="prog-amt">₹7,14,449 (99)</span></li>
+                        <li><span class="prog-name">PPYP</span><span class="prog-amt">₹2,68,609 (39)</span></li>
+                        <li><span class="prog-name">CA</span><span class="prog-amt">₹35,542 (1)</span></li>
+                        <li><span class="prog-name">NEET</span><span class="prog-amt">₹25,425 (1)</span></li>
+                        <li><span class="prog-name">JEE ADVANCE</span><span class="prog-amt">₹1,000 (1)</span></li>
+                    </ul>
+                </div>
+                <div class="mini-card">
+                    <h4>Type-wise Breakdown</h4>
+                    <ul class="prog-list">
+                        <li><span class="prog-name">ADM</span><span class="prog-amt">₹13,59,644 (167)</span></li>
+                        <li><span class="prog-name">RES (Transport)</span><span class="prog-amt highlight">₹71,142 (3)</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div style="margin-top:20px;">
+                <h4 style="color:#667eea; margin-bottom:15px;">Student List - Amritsar-AC Branch</h4>
+                <div class="table-wrapper">
+                    <table class="data-table" id="amritsarACTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AMRITSAR-BV BRANCH TAB -->
+    <div id="amritsar-bv" class="tab-content">
+        <div class="branch-section">
+            <div class="branch-header">
+                <h2>🏫 PUN-AMRITSAR-BV-ENCS-1850</h2>
+                <div class="branch-stats">
+                    <div class="branch-stat"><div class="label">Students</div><div class="val">132</div></div>
+                    <div class="branch-stat"><div class="label">Total Balance</div><div class="val">₹8,21,200</div></div>
+                    <div class="branch-stat"><div class="label">Average</div><div class="val">₹6,221</div></div>
+                    <div class="branch-stat"><div class="label">Max Balance</div><div class="val">₹46,909</div></div>
+                </div>
+            </div>
+            <div class="data-grid">
+                <div class="mini-card">
+                    <h4>Program-wise Breakdown</h4>
+                    <ul class="prog-list">
+                        <li><span class="prog-name">e-Techno (Tuition)</span><span class="prog-amt highlight">₹1,82,420 (29)</span></li>
+                        <li><span class="prog-name">PYP</span><span class="prog-amt">₹5,59,131 (84)</span></li>
+                        <li><span class="prog-name">PPYP</span><span class="prog-amt">₹67,264 (16)</span></li>
+                        <li><span class="prog-name">NEET</span><span class="prog-amt">₹7,135 (2)</span></li>
+                        <li><span class="prog-name">JEE ADVANCE</span><span class="prog-amt">₹5,250 (1)</span></li>
+                    </ul>
+                </div>
+                <div class="mini-card">
+                    <h4>Type-wise Breakdown</h4>
+                    <ul class="prog-list">
+                        <li><span class="prog-name">ADM</span><span class="prog-amt">₹7,99,050 (128)</span></li>
+                        <li><span class="prog-name">RES (Transport)</span><span class="prog-amt highlight">₹22,150 (4)</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div style="margin-top:20px;">
+                <h4 style="color:#667eea; margin-bottom:15px;">Student List - Amritsar-BV Branch</h4>
+                <div class="table-wrapper">
+                    <table class="data-table" id="amritsarBVTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BATHINDA BRANCH TAB -->
+    <div id="bathinda" class="tab-content">
+        <div class="branch-section">
+            <div class="branch-header">
+                <h2>🏫 PUN-BATHINDA-GPE-ENCS-2061</h2>
+                <div class="branch-stats">
+                    <div class="branch-stat"><div class="label">Students</div><div class="val">23</div></div>
+                    <div class="branch-stat"><div class="label">Total Balance</div><div class="val">₹2,09,258</div></div>
+                    <div class="branch-stat"><div class="label">Average</div><div class="val">₹9,098</div></div>
+                    <div class="branch-stat"><div class="label">Max Balance</div><div class="val">₹31,800</div></div>
+                </div>
+            </div>
+            <div class="data-grid">
+                <div class="mini-card">
+                    <h4>Program-wise Breakdown</h4>
+                    <ul class="prog-list">
+                        <li><span class="prog-name">e-Techno (Tuition)</span><span class="prog-amt highlight">₹49,070 (6)</span></li>
+                        <li><span class="prog-name">PYP</span><span class="prog-amt">₹1,06,549 (10)</span></li>
+                        <li><span class="prog-name">PPYP</span><span class="prog-amt">₹53,639 (7)</span></li>
+                    </ul>
+                </div>
+                <div class="mini-card">
+                    <h4>Type-wise Breakdown</h4>
+                    <ul class="prog-list">
+                        <li><span class="prog-name">ADM</span><span class="prog-amt">₹2,04,683 (22)</span></li>
+                        <li><span class="prog-name">RES (Transport)</span><span class="prog-amt highlight">₹4,575 (1)</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div style="margin-top:20px;">
+                <h4 style="color:#667eea; margin-bottom:15px;">Student List - Bathinda Branch</h4>
+                <div class="table-wrapper">
+                    <table class="data-table" id="bathindaTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RAW DATA TAB -->
+    <div id="rawdata" class="tab-content">
+        <div class="search-section">
+            <h2>Complete Student Data - Searchable</h2>
+            <div class="filters-row">
+                <div class="filter-group">
+                    <label>Search</label>
+                    <input type="text" class="filter-input" id="searchAll" placeholder="Name, ID, Father...">
+                </div>
+                <div class="filter-group">
+                    <label>Branch</label>
+                    <select class="filter-select" id="filterBranch">
+                        <option value="">All Branches</option>
+                        <option value="PUN-MOHALI-ENCS-1478">Mohali</option>
+                        <option value="PUN-AMRITSAR-AC-ENCS-1849">Amritsar-AC</option>
+                        <option value="PUN-AMRITSAR-BV-ENCS-1850">Amritsar-BV</option>
+                        <option value="PUN-BATHINDA-GPE-ENCS-2061">Bathinda</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Program</label>
+                    <select class="filter-select" id="filterProgram">
+                        <option value="">All Programs</option>
+                        <option value="e-Techno">e-Techno (Tuition)</option>
+                        <option value="PYP">PYP</option>
+                        <option value="PPYP">PPYP</option>
+                        <option value="JEE ADVANCE">JEE ADVANCE</option>
+                        <option value="NEET">NEET</option>
+                        <option value="CA">CA</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Type</label>
+                    <select class="filter-select" id="filterType">
+                        <option value="">All Types</option>
+                        <option value="RES">RES (Transport)</option>
+                        <option value="ADM">ADM</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Status</label>
+                    <select class="filter-select" id="filterStatus">
+                        <option value="">All</option>
+                        <option value="OLD">OLD</option>
+                        <option value="NEW">NEW</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Min Balance</label>
+                    <input type="number" class="filter-input" id="filterMinBal" placeholder="0">
+                </div>
+            </div>
+            <div class="results-info">
+                <div class="results-count">Showing <span id="resultCount">0</span> of <span id="totalCount">441</span> students | Total Balance: <span id="filteredBalance">₹0</span></div>
+                <button class="export-btn" onclick="exportToCSV()">Export to CSV</button>
+            </div>
+            <div class="table-wrapper">
+                <table class="data-table" id="mainDataTable">
+                    <thead>
+                        <tr>
+                            <th onclick="sortTable(0)">Sl.No</th>
+                            <th onclick="sortTable(1)">Branch</th>
+                            <th onclick="sortTable(2)">Type</th>
+                            <th onclick="sortTable(3)">Student ID</th>
+                            <th onclick="sortTable(4)">Student Name</th>
+                            <th onclick="sortTable(5)">Father Name</th>
+                            <th onclick="sortTable(6)">Program</th>
+                            <th onclick="sortTable(7)">Course</th>
+                            <th onclick="sortTable(8)">Board</th>
+                            <th onclick="sortTable(9)">Status</th>
+                            <th onclick="sortTable(10)">Balance Amt</th>
+                            <th onclick="sortTable(11)">Balance %</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mainTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="student_data.js"></script>
+    <script>
+        // Fallback data if JS file not loaded
+        if (typeof ALL_STUDENT_DATA === 'undefined') {
+            var ALL_STUDENT_DATA = [];
+        }
+
+        let currentData = [];
+        let sortDirection = 1;
+        let lastSortCol = -1;
+
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tabId === 'rawdata') {
+                renderMainTable(ALL_STUDENT_DATA);
+            } else if (tabId === 'mohali') {
+                renderBranchTable('mohaliTable', 'PUN-MOHALI-ENCS-1478');
+            } else if (tabId === 'amritsar-ac') {
+                renderBranchTable('amritsarACTable', 'PUN-AMRITSAR-AC-ENCS-1849');
+            } else if (tabId === 'amritsar-bv') {
+                renderBranchTable('amritsarBVTable', 'PUN-AMRITSAR-BV-ENCS-1850');
+            } else if (tabId === 'bathinda') {
+                renderBranchTable('bathindaTable', 'PUN-BATHINDA-GPE-ENCS-2061');
+            }
+        }
+
+        function renderBranchTable(tableId, branchName) {
+            const table = document.getElementById(tableId);
+            const branchData = ALL_STUDENT_DATA.filter(r => r['Branch Name'] === branchName);
+            branchData.sort((a, b) => b['Bal.Amt'] - a['Bal.Amt']);
+            
+            let html = `<thead><tr>
+                <th>Sl.No</th><th>Type</th><th>ID</th><th>Student Name</th><th>Father Name</th>
+                <th>Program</th><th>Course</th><th>Status</th><th>Balance</th><th>Bal%</th>
+            </tr></thead><tbody>`;
+            
+            branchData.forEach((r, i) => {
+                const isTransport = r.Type === 'RES';
+                const isTuition = r.ProgramName === 'e-Techno';
+                const rowClass = isTransport ? 'transport-row' : (isTuition ? 'tuition-row' : '');
+                const balClass = r['Bal.Amt'] > 30000 ? 'high' : (r['Bal.Amt'] > 15000 ? 'medium' : 'low');
+                const pctClass = r['Bal%'] > 60 ? 'high' : (r['Bal%'] > 30 ? 'medium' : 'low');
+                
+                html += `<tr class="${rowClass}">
+                    <td>${i+1}</td>
+                    <td><span class="badge ${r.Type.toLowerCase()}">${r.Type}</span></td>
+                    <td>${r.StudentId}</td>
+                    <td><strong>${r.StudentName}</strong></td>
+                    <td>${r.FatherName}</td>
+                    <td class="${isTuition ? 'prog-cell' : ''}">${r.ProgramName}</td>
+                    <td>${r.Course}</td>
+                    <td><span class="badge ${r['Old/New'].toLowerCase()}">${r['Old/New']}</span></td>
+                    <td class="amt-cell ${balClass}">₹${r['Bal.Amt'].toLocaleString('en-IN')}</td>
+                    <td>${r['Bal%']}%<div class="percent-bar"><div class="percent-fill ${pctClass}" style="width:${Math.min(r['Bal%'],100)}%"></div></div></td>
+                </tr>`;
+            });
+            html += '</tbody>';
+            table.innerHTML = html;
+        }
+
+        function renderMainTable(data) {
+            currentData = data;
+            const tbody = document.getElementById('mainTableBody');
+            let html = '';
+            let totalBal = 0;
+            
+            data.forEach(r => {
+                totalBal += r['Bal.Amt'];
+                const isTransport = r.Type === 'RES';
+                const isTuition = r.ProgramName === 'e-Techno';
+                const rowClass = isTransport ? 'transport-row' : (isTuition ? 'tuition-row' : '');
+                const balClass = r['Bal.Amt'] > 30000 ? 'high' : (r['Bal.Amt'] > 15000 ? 'medium' : 'low');
+                const pctClass = r['Bal%'] > 60 ? 'high' : (r['Bal%'] > 30 ? 'medium' : 'low');
+                const branchShort = r['Branch Name'].replace('PUN-','').replace(/-ENCS-\d+/,'');
+                
+                html += `<tr class="${rowClass}">
+                    <td>${r['Sl.No']}</td>
+                    <td>${branchShort}</td>
+                    <td><span class="badge ${r.Type.toLowerCase()}">${r.Type}</span></td>
+                    <td>${r.StudentId}</td>
+                    <td><strong>${r.StudentName}</strong></td>
+                    <td>${r.FatherName}</td>
+                    <td class="${isTuition ? 'prog-cell' : ''}">${r.ProgramName}</td>
+                    <td>${r.Course}</td>
+                    <td>${r['Board Type']}</td>
+                    <td><span class="badge ${r['Old/New'].toLowerCase()}">${r['Old/New']}</span></td>
+                    <td class="amt-cell ${balClass}">₹${r['Bal.Amt'].toLocaleString('en-IN')}</td>
+                    <td>${r['Bal%']}%<div class="percent-bar"><div class="percent-fill ${pctClass}" style="width:${Math.min(r['Bal%'],100)}%"></div></div></td>
+                </tr>`;
+            });
+            
+            tbody.innerHTML = html;
+            document.getElementById('resultCount').textContent = data.length;
+            document.getElementById('filteredBalance').textContent = '₹' + totalBal.toLocaleString('en-IN');
+        }
+
+        function applyFilters() {
+            const search = document.getElementById('searchAll').value.toLowerCase();
+            const branch = document.getElementById('filterBranch').value;
+            const program = document.getElementById('filterProgram').value;
+            const type = document.getElementById('filterType').value;
+            const status = document.getElementById('filterStatus').value;
+            const minBal = parseFloat(document.getElementById('filterMinBal').value) || 0;
+            
+            let filtered = ALL_STUDENT_DATA.filter(r => {
+                const matchSearch = !search || 
+                    r.StudentName.toLowerCase().includes(search) ||
+                    r.FatherName.toLowerCase().includes(search) ||
+                    String(r.StudentId).includes(search);
+                const matchBranch = !branch || r['Branch Name'] === branch;
+                const matchProgram = !program || r.ProgramName === program;
+                const matchType = !type || r.Type === type;
+                const matchStatus = !status || r['Old/New'] === status;
+                const matchBal = r['Bal.Amt'] >= minBal;
+                
+                return matchSearch && matchBranch && matchProgram && matchType && matchStatus && matchBal;
+            });
+            
+            renderMainTable(filtered);
+        }
+
+        function sortTable(colIndex) {
+            if (lastSortCol === colIndex) {
+                sortDirection *= -1;
+            } else {
+                sortDirection = 1;
+                lastSortCol = colIndex;
+            }
+            
+            const keys = ['Sl.No', 'Branch Name', 'Type', 'StudentId', 'StudentName', 'FatherName', 'ProgramName', 'Course', 'Board Type', 'Old/New', 'Bal.Amt', 'Bal%'];
+            const key = keys[colIndex];
+            
+            currentData.sort((a, b) => {
+                if (typeof a[key] === 'number') {
+                    return (a[key] - b[key]) * sortDirection;
+                }
+                return String(a[key]).localeCompare(String(b[key])) * sortDirection;
+            });
+            
+            renderMainTable(currentData);
+        }
+
+        function exportToCSV() {
+            let csv = 'Sl.No,Branch,Type,StudentId,StudentName,FatherName,Program,Course,Board,Status,BalanceAmt,BalancePercent\n';
+            currentData.forEach(r => {
+                csv += `${r['Sl.No']},"${r['Branch Name']}",${r.Type},${r.StudentId},"${r.StudentName}","${r.FatherName}",${r.ProgramName},${r.Course},${r['Board Type']},${r['Old/New']},${r['Bal.Amt']},${r['Bal%']}\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Punjab_School_Balance_Export.csv';
+            a.click();
+        }
+
+        function renderPriorityGrid() {
+            const priority = ALL_STUDENT_DATA.filter(r => r['Bal.Amt'] >= 40000).sort((a,b) => b['Bal.Amt'] - a['Bal.Amt']);
+            const grid = document.getElementById('priorityGrid');
+            grid.innerHTML = priority.map(r => `
+                <div class="priority-card">
+                    <div class="info">
+                        <div class="name">${r.StudentName}</div>
+                        <div class="details">${r['Branch Name'].replace('PUN-','').replace(/-ENCS-\d+/,'')} | ${r.ProgramName} | ${r.Course}</div>
+                    </div>
+                    <div class="amount">₹${r['Bal.Amt'].toLocaleString('en-IN')}</div>
+                </div>
+            `).join('');
+        }
+
+        // Initialize charts
+        function initCharts() {
+            new Chart(document.getElementById('branchBarChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Mohali', 'Amritsar-AC', 'Amritsar-BV', 'Bathinda'],
+                    datasets: [{
+                        label: 'Total Balance (₹)',
+                        data: [1638127, 1430786, 821200, 209258],
+                        backgroundColor: ['rgba(231,76,60,0.8)', 'rgba(241,196,15,0.8)', 'rgba(52,152,219,0.8)', 'rgba(46,204,113,0.8)'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { labels: { color: '#fff' } } },
+                    scales: {
+                        y: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#a0a0a0' } },
+                        x: { grid: { display: false }, ticks: { color: '#a0a0a0' } }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById('programPieChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['e-Techno (Tuition)', 'PYP', 'PPYP', 'JEE/NEET/CA'],
+                    datasets: [{
+                        data: [1168338, 2046845, 722585, 161602],
+                        backgroundColor: ['rgba(231,76,60,0.8)', 'rgba(52,152,219,0.8)', 'rgba(155,89,182,0.8)', 'rgba(241,196,15,0.8)'],
+                        borderWidth: 3,
+                        borderColor: '#1a1a2e'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'bottom', labels: { color: '#fff', padding: 15 } } }
+                }
+            });
+        }
+
+        // Event listeners
+        document.getElementById('searchAll').addEventListener('input', applyFilters);
+        document.getElementById('filterBranch').addEventListener('change', applyFilters);
+        document.getElementById('filterProgram').addEventListener('change', applyFilters);
+        document.getElementById('filterType').addEventListener('change', applyFilters);
+        document.getElementById('filterStatus').addEventListener('change', applyFilters);
+        document.getElementById('filterMinBal').addEventListener('input', applyFilters);
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('totalCount').textContent = ALL_STUDENT_DATA.length;
+            renderPriorityGrid();
+            initCharts();
+});
+    </script>
+</body>
+</html>
